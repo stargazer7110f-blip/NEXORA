@@ -42,10 +42,24 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=3 "platforms;android-36" "ndk;27.3.13750724"
 
-      - name: Adapt compile SDK for available runner platform
+      - name: Configure Android API 36.1 compile SDK
         working-directory: Amethyst-Android
         run: |
-          grep -n 'compileSdk' app_pojavlauncher/build.gradle
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app_pojavlauncher/build.gradle")
+          source = p.read_text()
+          declaration = "compileSdk = 37"
+          replacement = """compileSdk {
+                  version = release(36) {
+                      minorApiLevel = 1
+                  }
+              }"""
+          if declaration not in source:
+              raise SystemExit("Expected upstream compileSdk declaration was not found")
+          p.write_text(source.replace(declaration, replacement, 1))
+          PY
+          grep -n -A4 'compileSdk' app_pojavlauncher/build.gradle
 
       - name: Build upstream Android runtime
         working-directory: Amethyst-Android
