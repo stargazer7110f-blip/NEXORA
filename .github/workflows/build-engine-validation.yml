@@ -116,40 +116,21 @@ jobs:
           task_source = task_source.replace("    private final boolean mCreateProfile;", "    private final boolean mCreateProfile;\n    private String mInstalledVersionId;", 1)
           task_source = task_source.replace("if(runCatching()) mModloaderDownloadListener.onDownloadFinished(null);",
                                             "if(runCatching()) mModloaderDownloadListener.onDownloadFinished(new File(mInstalledVersionId));", 1)
-          task_source = task_source.replace("            versionId = fabricJsonObject.getString(\"id\");",
-                                            "            versionId = fabricJsonObject.getString(\"id\");\n            mInstalledVersionId = versionId;", 1)
+          task_source = task_source.replace('            versionId = fabricJsonObject.getString("id");',
+                                            '            versionId = fabricJsonObject.getString("id");\n            mInstalledVersionId = versionId;', 1)
           task.write_text(task_source)
 
           installer = Path("app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/FabriclikeInstallFragment.java")
           installer_source = installer.read_text()
           installer_source = installer_source.replace("import net.kdt.pojavlaunch.Tools;",
               "import net.kdt.pojavlaunch.Tools;\nimport net.kdt.pojavlaunch.prefs.LauncherPreferences;\nimport net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;\nimport net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;", 1)
-          old_task = """        FabriclikeDownloadTask fabricDownloadTask = new FabriclikeDownloadTask(proxy, mFabriclikeUtils,
-                mSelectedGameVersion, mSelectedLoaderVersion, true);"""
-          new_task = """        boolean updateCurrentProfile = getArguments() != null
-                && getArguments().getBoolean("nexora_update_current_profile", false);
-        FabriclikeDownloadTask fabricDownloadTask = new FabriclikeDownloadTask(proxy, mFabriclikeUtils,
-                mSelectedGameVersion, mSelectedLoaderVersion, !updateCurrentProfile);"""
+          old_task = "        FabriclikeDownloadTask fabricDownloadTask = new FabriclikeDownloadTask(proxy, mFabriclikeUtils,\n                mSelectedGameVersion, mSelectedLoaderVersion, true);"
+          new_task = "        boolean updateCurrentProfile = getArguments() != null\n                && getArguments().getBoolean(\"nexora_update_current_profile\", false);\n        FabriclikeDownloadTask fabricDownloadTask = new FabriclikeDownloadTask(proxy, mFabriclikeUtils,\n                mSelectedGameVersion, mSelectedLoaderVersion, !updateCurrentProfile);"
           if old_task not in installer_source:
               raise SystemExit("Could not locate Fabric installer task creation")
           installer_source = installer_source.replace(old_task, new_task, 1)
-          finish_anchor = """            mStartButton.setEnabled(true);
-            // This works because the due to the fact that we have transitioned here"""
-          finish_insert = """            mStartButton.setEnabled(true);
-            if (getArguments() != null
-                    && getArguments().getBoolean("nexora_update_current_profile", false)
-                    && downloadedFile != null) {
-                LauncherProfiles.load();
-                String currentKey = LauncherPreferences.DEFAULT_PREF.getString(
-                        LauncherPreferences.PREF_KEY_CURRENT_PROFILE, null);
-                MinecraftProfile currentProfile = currentKey == null ? null
-                        : LauncherProfiles.mainProfileJson.profiles.get(currentKey);
-                if (currentProfile != null) {
-                    currentProfile.lastVersionId = downloadedFile.getName();
-                    LauncherProfiles.write();
-                }
-            }
-            // This works because the due to the fact that we have transitioned here"""
+          finish_anchor = "            mStartButton.setEnabled(true);\n            // This works because the due to the fact that we have transitioned here"
+          finish_insert = "            mStartButton.setEnabled(true);\n            if (getArguments() != null\n                    && getArguments().getBoolean(\"nexora_update_current_profile\", false)\n                    && downloadedFile != null) {\n                LauncherProfiles.load();\n                String currentKey = LauncherPreferences.DEFAULT_PREF.getString(\n                        LauncherPreferences.PREF_KEY_CURRENT_PROFILE, null);\n                MinecraftProfile currentProfile = currentKey == null ? null\n                        : LauncherProfiles.mainProfileJson.profiles.get(currentKey);\n                if (currentProfile != null) {\n                    currentProfile.lastVersionId = downloadedFile.getName();\n                    LauncherProfiles.write();\n                }\n            }\n            // This works because the due to the fact that we have transitioned here"
           if finish_anchor not in installer_source:
               raise SystemExit("Could not locate Fabric installer completion handler")
           installer_source = installer_source.replace(finish_anchor, finish_insert, 1)
@@ -157,14 +138,8 @@ jobs:
 
           # Tell the Fabric installer to update the selected NEXORA profile.
           menu_source = menu.read_text()
-          fabric_anchor = """                Tools.swapFragment(requireActivity(),
-                        net.kdt.pojavlaunch.fragments.FabricInstallFragment.class,
-                        net.kdt.pojavlaunch.fragments.FabricInstallFragment.TAG, null);"""
-          fabric_replace = """                Bundle installArgs = new Bundle();
-                installArgs.putBoolean("nexora_update_current_profile", true);
-                Tools.swapFragment(requireActivity(),
-                        net.kdt.pojavlaunch.fragments.FabricInstallFragment.class,
-                        net.kdt.pojavlaunch.fragments.FabricInstallFragment.TAG, installArgs);"""
+          fabric_anchor = "                Tools.swapFragment(requireActivity(),\n                        net.kdt.pojavlaunch.fragments.FabricInstallFragment.class,\n                        net.kdt.pojavlaunch.fragments.FabricInstallFragment.TAG, null);"
+          fabric_replace = "                Bundle installArgs = new Bundle();\n                installArgs.putBoolean(\"nexora_update_current_profile\", true);\n                Tools.swapFragment(requireActivity(),\n                        net.kdt.pojavlaunch.fragments.FabricInstallFragment.class,\n                        net.kdt.pojavlaunch.fragments.FabricInstallFragment.TAG, installArgs);"
           if fabric_anchor not in menu_source:
               raise SystemExit("Could not locate NEXORA Fabric shortcut")
           menu_source = menu_source.replace(fabric_anchor, fabric_replace, 1)
