@@ -171,7 +171,7 @@ jobs:
               source = source.replace(method_anchor, method + method_anchor, 1)
           java.write_text(source)
           PY
-          grep -n 'nexora_profiles_button\|showNexoraProfiles\|NEXORA/' app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java app_pojavlauncher/src/main/res/layout/fragment_launcher.xml 'compileSdk|applicationId |app_name|app_short_name|storageProviderAuthorities|shareProviderAuthority' app_pojavlauncher/build.gradle
+          grep -nE 'nexora_profiles_button|showNexoraProfiles|NEXORA/' app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java app_pojavlauncher/src/main/res/layout/fragment_launcher.xml
 
       - name: Build NEXORA Android launcher
         working-directory: Amethyst-Android
