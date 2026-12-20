@@ -1,53 +1,43 @@
 # NEXORA
 
-NEXORA is a planned Android launcher experience for Minecraft: Java Edition.
+NEXORA is an Android launcher project for Minecraft: Java Edition, designed around separate PvP, Survival, and Custom game profiles.
 
-> **Current status:** this repository is at the engine-integration stage. It does not yet contain a branded, installable NEXORA APK. The first milestone is to build and validate the Android Java Edition runtime that NEXORA will customize.
+## Current state
 
-## Runtime foundation
+The repository builds an Android Minecraft Java runtime from [Amethyst-Android](https://github.com/AngelAuraMC/Amethyst-Android), with NEXORA package identity and launcher changes applied during CI.
 
-NEXORA is intended to use [AngelAuraMC/Amethyst-Android](https://github.com/AngelAuraMC/Amethyst-Android) as its Minecraft Java runtime foundation rather than reimplementing the JVM, rendering stack, version installer, and mod-loader support from scratch.
+A buildable APK exists, but this is still an early NEXORA fork/overlay, **not a finished Lunar Client replacement**. The target-device launch, login, graphics, HUD, and full gameplay compatibility still need hands-on testing.
 
-The upstream project documents Android builds with:
+## Implemented in the NEXORA overlay
 
-```bash
-git clone --recursive https://github.com/AngelAuraMC/Amethyst-Android.git
-cd Amethyst-Android
-./gradlew :app_pojavlauncher:assembleDebug
-```
+- NEXORA application label and package ID: `com.nexora.client`.
+- PvP, Survival, and Custom profile presets stored in the launcher's profile database.
+- Separate game directories for each preset (`NEXORA/PvP`, `NEXORA/Survival`, and `NEXORA/Custom`). This separates saves, options, resource packs, and mods.
+- A shortcut to the selected profile's mods directory.
+- A direct Fabric loader installation entry point using the upstream Fabric installer.
+- Existing upstream profile editor for selecting a Minecraft version, game directory, renderer, Java runtime, JVM arguments, and touch-control layout.
+- Existing upstream mod-loader installation flows, including Fabric and other loaders supported by the runtime.
 
-The upstream README reports support for Minecraft Java versions and Fabric/Forge modding. Compatibility still needs to be tested on the target device before NEXORA can make any device-specific claims.
+The profile-aware mod enable/disable panel is being added and must pass CI before it is considered validated.
 
-## NEXORA milestones
+## Still in development
 
-- [ ] Build and test the upstream Android runtime in CI.
-- [ ] Establish a maintained NEXORA fork/overlay and preserve all upstream license notices.
-- [ ] Apply NEXORA branding and launcher navigation.
-- [ ] Add independent profiles (PvP / Survival / Custom) with per-profile game version, loader, mods, and settings.
-- [ ] Add profile-aware mod management and Fabric installation flow.
-- [ ] Add graphics, controls, and HUD/visual settings.
-- [ ] Test installation, login, game launch, and performance on supported Android devices.
-- [ ] Publish a signed release APK only after the above tests pass.
+- Test Fabric installation and game launch on the target Android device.
+- Complete and validate profile-aware mod management.
+- NEXORA-specific graphics/performance presets.
+- A dedicated HUD/visual settings experience.
+- A more complete NEXORA home screen and onboarding.
+- Release signing and distribution after functional testing.
 
-## Build validation
+## Build
 
-The workflow in `.github/workflows/build-engine-validation.yml` builds the upstream Amethyst Android project and stores its debug APK as a CI artifact. **That artifact is an upstream engine validation build, not a NEXORA-branded launcher release.**
+GitHub Actions runs `.github/workflows/build-engine-validation.yml`. It checks out the upstream Amethyst runtime, applies the NEXORA overlay, builds the Android debug APK, verifies its package identity, and uploads the APK as an Actions artifact.
 
-## Licensing
+A successful CI build verifies compilation and package metadata only. It does **not** prove that Minecraft launches correctly on every device or that all planned NEXORA features are complete.
 
-Amethyst is licensed under GNU LGPLv3. NEXORA must retain applicable notices, comply with LGPLv3 when distributing modified binaries, and separately respect the licenses of bundled components. See the upstream [LICENSE](https://github.com/AngelAuraMC/Amethyst-Android/blob/v3_openjdk/LICENSE) and dependency notices before redistribution.
+## Runtime foundation and licensing
 
-## Links
+The runtime is based on [AngelAuraMC/Amethyst-Android](https://github.com/AngelAuraMC/Amethyst-Android). Amethyst is licensed under GNU LGPLv3. Distributed modified binaries must retain applicable notices and comply with LGPLv3, including source-code obligations where applicable. Third-party components retain their own licenses.
 
-- Runtime source: https://github.com/AngelAuraMC/Amethyst-Android
-- Runtime build instructions: https://github.com/AngelAuraMC/Amethyst-Android#building
-
-
-## Build validation
-The Android engine validation workflow installs both Java 8 (for legacy subproject toolchains) and Java 17 (for the Android Gradle build). It builds the upstream Amethyst runtime as a separate validation artifact; this is not yet a branded NEXORA APK.
-
-
-Engine build validation now uses Android API 37 to satisfy the runtime library metadata requirement.
-
-
-The CI build now targets Android API 36.1 using the minor API level setting, while installing the available Android 36 platform package. This avoids relying on an unavailable `platforms;android-37` SDK package.
+- [Amethyst source](https://github.com/AngelAuraMC/Amethyst-Android)
+- [Amethyst license](https://github.com/AngelAuraMC/Amethyst-Android/blob/v3_openjdk/LICENSE)
