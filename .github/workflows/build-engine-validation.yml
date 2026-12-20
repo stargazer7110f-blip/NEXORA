@@ -25,7 +25,13 @@ jobs:
           path: Amethyst-Android
           submodules: recursive
 
-      - name: Set up Java
+      - name: Install Java 8 toolchain
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "8"
+
+      - name: Set up Java 17 for Gradle
         uses: actions/setup-java@v4
         with:
           distribution: temurin
