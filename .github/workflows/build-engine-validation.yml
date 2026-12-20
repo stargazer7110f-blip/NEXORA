@@ -198,9 +198,9 @@ jobs:
               }
 
           '''
+          method_anchor = '    private File getCurrentProfileDirectory() {'
           if 'private void showNexoraModManager()' not in source:
               source = source.replace(method_anchor, mod_manager + method_anchor, 1)
-          method_anchor = '    private File getCurrentProfileDirectory() {'
           method = '''    private void showNexoraProfiles() {
                   LauncherProfiles.load();
                   String[] presetNames = {"PvP", "Survival", "Custom"};
