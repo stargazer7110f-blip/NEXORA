@@ -226,9 +226,11 @@ jobs:
                       if (!hasOnlineProfile()) {
                           hasNoOnlineProfileDialog(requireActivity());
                       } else {
+                          Bundle installArgs = new Bundle();
+                          installArgs.putBoolean("nexora_update_current_profile", true);
                           Tools.swapFragment(requireActivity(),
                                   net.kdt.pojavlaunch.fragments.FabricInstallFragment.class,
-                                  net.kdt.pojavlaunch.fragments.FabricInstallFragment.TAG, null);
+                                  net.kdt.pojavlaunch.fragments.FabricInstallFragment.TAG, installArgs);
                       }
                   });''', 1)
           mod_manager = '''    private void showNexoraModManager() {
