@@ -67,7 +67,27 @@ jobs:
               raise SystemExit("NEXORA branding patch did not apply completely")
           p.write_text(source)
           PY
+          # Apply the first NEXORA launcher-screen labels in the upstream fragment.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java")
+          source = p.read_text()
+          anchor = '        Button mOpenDirectoryButton = view.findViewById(R.id.open_files_button);'
+          if anchor not in source:
+              raise SystemExit("Could not locate main menu button initialization")
+          addition = anchor + '''
+          // NEXORA home-screen identity; retain the engine's existing button actions.
+          mNewsButton.setText("NEXORA");
+          mDiscordButton.setText("Community");
+          mCustomControlButton.setText("Touch Controls");
+          mInstallJarButton.setText("Install Mod / .jar");
+          mOpenDirectoryButton.setText("Game Files");'''
+          if 'mNewsButton.setText("NEXORA");' not in source:
+              source = source.replace(anchor, addition, 1)
+          p.write_text(source)
+          PY
           grep -nE 'compileSdk|applicationId |app_name|app_short_name|storageProviderAuthorities|shareProviderAuthority' app_pojavlauncher/build.gradle
+          grep -n 'NEXORA home-screen identity' app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java 'compileSdk|applicationId |app_name|app_short_name|storageProviderAuthorities|shareProviderAuthority' app_pojavlauncher/build.gradle
 
       - name: Build NEXORA Android launcher
         working-directory: Amethyst-Android
