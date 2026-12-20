@@ -87,7 +87,91 @@ jobs:
           p.write_text(source)
           PY
           grep -nE 'compileSdk|applicationId |app_name|app_short_name|storageProviderAuthorities|shareProviderAuthority' app_pojavlauncher/build.gradle
-          grep -n 'NEXORA home-screen identity' app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java 'compileSdk|applicationId |app_name|app_short_name|storageProviderAuthorities|shareProviderAuthority' app_pojavlauncher/build.gradle
+          grep -n 'NEXORA home-screen identity' app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java
+          # Add working NEXORA game-profile presets backed by the launcher's profile store.
+          python3 - <<'PY'
+          from pathlib import Path
+          layout = Path("app_pojavlauncher/src/main/res/layout/fragment_launcher.xml")
+          xml = layout.read_text()
+          anchor = '''\t\t\t<com.kdt.mcgui.LauncherMenuButton
+          \t\t\t\tandroid:id="@+id/custom_control_button"'''
+          profile_button = '''\t\t\t<com.kdt.mcgui.LauncherMenuButton
+          \t\t\t\tandroid:id="@+id/nexora_profiles_button"
+          \t\t\t\tstyle="@style/LauncherMenuButton.Universal"
+          \t\t\t\tandroid:layout_width="match_parent"
+          \t\t\t\tandroid:text="Game Profiles · PvP / Survival / Custom"
+          \t\t\t\tandroid:drawableStart="@drawable/ic_edit_profile"
+          \t\t\t\tapp:layout_constraintTop_toBottomOf="@id/news_button" />
+
+          \t\t\t<com.kdt.mcgui.LauncherMenuButton
+          \t\t\t\tandroid:id="@+id/custom_control_button"'''
+          if 'nexora_profiles_button' not in xml:
+              if anchor not in xml:
+                  raise SystemExit("Could not locate main menu insertion point")
+              xml = xml.replace(anchor, profile_button, 1)
+              xml = xml.replace('app:layout_constraintTop_toBottomOf="@id/news_button" />', 'app:layout_constraintTop_toBottomOf="@id/nexora_profiles_button" />', 1)
+          layout.write_text(xml)
+
+          java = Path("app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java")
+          source = java.read_text()
+          source = source.replace('import java.util.List;', 'import java.util.List;\nimport java.util.ArrayList;\nimport java.util.Map;', 1)
+          anchor = '        Button mOpenDirectoryButton = view.findViewById(R.id.open_files_button);'
+          if 'showNexoraProfiles();' not in source:
+              source = source.replace(anchor, anchor + '''
+                  Button mNexoraProfilesButton = view.findViewById(R.id.nexora_profiles_button);
+                  mNexoraProfilesButton.setOnClickListener(v -> showNexoraProfiles());''', 1)
+          method_anchor = '    private File getCurrentProfileDirectory() {'
+          method = '''    private void showNexoraProfiles() {
+                  LauncherProfiles.load();
+                  String[] presetNames = {"PvP", "Survival", "Custom"};
+                  for (String presetName : presetNames) {
+                      boolean exists = false;
+                      for (MinecraftProfile profile : LauncherProfiles.mainProfileJson.profiles.values()) {
+                          if (presetName.equals(profile.name)) { exists = true; break; }
+                      }
+                      if (!exists) {
+                          MinecraftProfile profile = MinecraftProfile.createTemplate();
+                          profile.name = presetName;
+                          profile.lastVersionId = MinecraftProfile.LATEST_RELEASE;
+                          profile.gameDir = "NEXORA/" + presetName;
+                          LauncherProfiles.insertMinecraftProfile(profile);
+                      }
+                  }
+                  LauncherProfiles.write();
+
+                  List<String> labels = new ArrayList<>();
+                  List<String> keys = new ArrayList<>();
+                  for (Map.Entry<String, MinecraftProfile> entry : LauncherProfiles.mainProfileJson.profiles.entrySet()) {
+                      for (String presetName : presetNames) {
+                          if (presetName.equals(entry.getValue().name)) {
+                              labels.add(presetName + "  ·  " + entry.getValue().lastVersionId);
+                              keys.add(entry.getKey());
+                          }
+                      }
+                  }
+                  new AlertDialog.Builder(requireContext())
+                          .setTitle("NEXORA Game Profiles")
+                          .setItems(labels.toArray(new String[0]), (dialog, which) -> {
+                              String selectedKey = keys.get(which);
+                              LauncherPreferences.DEFAULT_PREF.edit()
+                                      .putString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, selectedKey)
+                                      .apply();
+                              mVersionSpinner.reloadProfiles();
+                              int index = mVersionSpinner.getProfileAdapter().resolveProfileIndex(selectedKey);
+                              if (index >= 0) mVersionSpinner.setProfileSelection(index);
+                          })
+                          .setNegativeButton(android.R.string.cancel, null)
+                          .show();
+              }
+
+          '''
+          if 'private void showNexoraProfiles()' not in source:
+              if method_anchor not in source:
+                  raise SystemExit("Could not locate profile helper insertion point")
+              source = source.replace(method_anchor, method + method_anchor, 1)
+          java.write_text(source)
+          PY
+          grep -n 'nexora_profiles_button\|showNexoraProfiles\|NEXORA/' app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java app_pojavlauncher/src/main/res/layout/fragment_launcher.xml 'compileSdk|applicationId |app_name|app_short_name|storageProviderAuthorities|shareProviderAuthority' app_pojavlauncher/build.gradle
 
       - name: Build NEXORA Android launcher
         working-directory: Amethyst-Android
