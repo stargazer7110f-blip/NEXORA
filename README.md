@@ -45,3 +45,6 @@ Amethyst is licensed under GNU LGPLv3. NEXORA must retain applicable notices, co
 
 ## Build validation
 The Android engine validation workflow installs both Java 8 (for legacy subproject toolchains) and Java 17 (for the Android Gradle build). It builds the upstream Amethyst runtime as a separate validation artifact; this is not yet a branded NEXORA APK.
+
+
+Engine build validation now uses Android API 37 to satisfy the runtime library metadata requirement.
