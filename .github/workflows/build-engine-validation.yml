@@ -115,6 +115,18 @@ jobs:
               if constraint_pos < 0:
                   raise SystemExit("Could not locate custom controls constraint")
               xml = xml[:constraint_pos] + xml[constraint_pos:].replace(old_constraint, 'app:layout_constraintTop_toBottomOf="@id/nexora_profiles_button" />', 1)
+          # Add a direct shortcut to the selected profile's own mods directory.
+          if 'nexora_mods_button' not in xml:
+              mods_button = '''
+          \t\t\t<com.kdt.mcgui.LauncherMenuButton
+          \t\t\t\tandroid:id="@+id/nexora_mods_button"
+          \t\t\t\tstyle="@style/LauncherMenuButton.Universal"
+          \t\t\t\tandroid:layout_width="match_parent"
+          \t\t\t\tandroid:text="Profile Mods Folder"
+          \t\t\t\tandroid:drawableStart="@drawable/ic_folder"
+          \t\t\t\tapp:layout_constraintTop_toBottomOf="@id/open_files_button" />
+          '''
+              xml = xml.replace('</androidx.constraintlayout.widget.ConstraintLayout>', mods_button + '\n\t\t</androidx.constraintlayout.widget.ConstraintLayout>', 1)
           layout.write_text(xml)
 
           java = Path("app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java")
@@ -124,7 +136,13 @@ jobs:
           if 'showNexoraProfiles();' not in source:
               source = source.replace(anchor, anchor + '''
                   Button mNexoraProfilesButton = view.findViewById(R.id.nexora_profiles_button);
-                  mNexoraProfilesButton.setOnClickListener(v -> showNexoraProfiles());''', 1)
+                  mNexoraProfilesButton.setOnClickListener(v -> showNexoraProfiles());
+                  Button mNexoraModsButton = view.findViewById(R.id.nexora_mods_button);
+                  mNexoraModsButton.setOnClickListener(v -> {
+                      File modsDirectory = new File(getCurrentProfileDirectory(), "mods");
+                      if (!modsDirectory.exists()) modsDirectory.mkdirs();
+                      openPath(requireContext(), modsDirectory, false);
+                  });''', 1)
           method_anchor = '    private File getCurrentProfileDirectory() {'
           method = '''    private void showNexoraProfiles() {
                   LauncherProfiles.load();
