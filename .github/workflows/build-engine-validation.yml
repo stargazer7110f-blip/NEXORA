@@ -127,6 +127,18 @@ jobs:
           \t\t\t\tapp:layout_constraintTop_toBottomOf="@id/open_files_button" />
           '''
               xml = xml.replace('</androidx.constraintlayout.widget.ConstraintLayout>', mods_button + '\n\t\t</androidx.constraintlayout.widget.ConstraintLayout>', 1)
+          # Add a one-tap Fabric loader installer using the upstream Fabric installer.
+          if 'nexora_fabric_button' not in xml:
+              fabric_button = '''
+          \t\t\t<com.kdt.mcgui.LauncherMenuButton
+          \t\t\t\tandroid:id="@+id/nexora_fabric_button"
+          \t\t\t\tstyle="@style/LauncherMenuButton.Universal"
+          \t\t\t\tandroid:layout_width="match_parent"
+          \t\t\t\tandroid:text="Install Fabric Loader"
+          \t\t\t\tandroid:drawableStart="@drawable/ic_menu_install_jar"
+          \t\t\t\tapp:layout_constraintTop_toBottomOf="@id/nexora_mods_button" />
+          '''
+              xml = xml.replace('</androidx.constraintlayout.widget.ConstraintLayout>', fabric_button + '\\n\\t\\t</androidx.constraintlayout.widget.ConstraintLayout>', 1)
           layout.write_text(xml)
 
           java = Path("app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java")
@@ -142,6 +154,16 @@ jobs:
                       File modsDirectory = new File(getCurrentProfileDirectory(), "mods");
                       if (!modsDirectory.exists()) modsDirectory.mkdirs();
                       openPath(requireContext(), modsDirectory, false);
+                  });
+                  Button mNexoraFabricButton = view.findViewById(R.id.nexora_fabric_button);
+                  mNexoraFabricButton.setOnClickListener(v -> {
+                      if (!hasOnlineProfile()) {
+                          hasNoOnlineProfileDialog(requireActivity());
+                      } else {
+                          Tools.swapFragment(requireActivity(),
+                                  net.kdt.pojavlaunch.fragments.FabricInstallFragment.class,
+                                  net.kdt.pojavlaunch.fragments.FabricInstallFragment.TAG, null);
+                      }
                   });''', 1)
           method_anchor = '    private File getCurrentProfileDirectory() {'
           method = '''    private void showNexoraProfiles() {
@@ -194,7 +216,7 @@ jobs:
               source = source.replace(method_anchor, method + method_anchor, 1)
           java.write_text(source)
           PY
-          grep -nE 'nexora_profiles_button|showNexoraProfiles|NEXORA/' app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java app_pojavlauncher/src/main/res/layout/fragment_launcher.xml
+          grep -nE 'nexora_profiles_button|showNexoraProfiles|NEXORA/|nexora_fabric_button|FabricInstallFragment' app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java app_pojavlauncher/src/main/res/layout/fragment_launcher.xml
 
       - name: Build NEXORA Android launcher
         working-directory: Amethyst-Android
