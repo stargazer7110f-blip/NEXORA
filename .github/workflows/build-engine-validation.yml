@@ -150,11 +150,7 @@ jobs:
                   Button mNexoraProfilesButton = view.findViewById(R.id.nexora_profiles_button);
                   mNexoraProfilesButton.setOnClickListener(v -> showNexoraProfiles());
                   Button mNexoraModsButton = view.findViewById(R.id.nexora_mods_button);
-                  mNexoraModsButton.setOnClickListener(v -> {
-                      File modsDirectory = new File(getCurrentProfileDirectory(), "mods");
-                      if (!modsDirectory.exists()) modsDirectory.mkdirs();
-                      openPath(requireContext(), modsDirectory, false);
-                  });
+                  mNexoraModsButton.setOnClickListener(v -> showNexoraModManager());
                   Button mNexoraFabricButton = view.findViewById(R.id.nexora_fabric_button);
                   mNexoraFabricButton.setOnClickListener(v -> {
                       if (!hasOnlineProfile()) {
@@ -165,6 +161,45 @@ jobs:
                                   net.kdt.pojavlaunch.fragments.FabricInstallFragment.TAG, null);
                       }
                   });''', 1)
+          mod_manager = '''    private void showNexoraModManager() {
+                  File modsDirectory = new File(getCurrentProfileDirectory(), "mods");
+                  if (!modsDirectory.exists()) modsDirectory.mkdirs();
+                  File[] found = modsDirectory.listFiles((dir, name) ->
+                          name.endsWith(".jar") || name.endsWith(".jar.disabled"));
+                  List<File> mods = new ArrayList<>();
+                  if (found != null) {
+                      for (File file : found) mods.add(file);
+                  }
+                  String[] labels = new String[mods.size()];
+                  for (int i = 0; i < mods.size(); i++) {
+                      String name = mods.get(i).getName();
+                      labels[i] = (name.endsWith(".disabled") ? "OFF  ·  " : "ON  ·  ") + name;
+                  }
+                  AlertDialog.Builder builder = new AlertDialog.Builder(requireContext())
+                          .setTitle("NEXORA Mods · " + mods.size())
+                          .setItems(labels, (dialog, which) -> {
+                              File selected = mods.get(which);
+                              String name = selected.getName();
+                              File target = name.endsWith(".jar.disabled")
+                                      ? new File(modsDirectory, name.substring(0, name.length() - ".disabled".length()))
+                                      : new File(modsDirectory, name + ".disabled");
+                              if (target.exists() || !selected.renameTo(target)) {
+                                  Toast.makeText(requireContext(), "Could not change mod state", Toast.LENGTH_LONG).show();
+                              }
+                              showNexoraModManager();
+                          })
+                          .setPositiveButton("Open folder", (dialog, which) ->
+                                  openPath(requireContext(), modsDirectory, false))
+                          .setNegativeButton(android.R.string.cancel, null);
+                  if (mods.isEmpty()) {
+                      builder.setMessage("No .jar mods in this profile yet. Add mod files to this folder.");
+                  }
+                  builder.show();
+              }
+
+          '''
+          if 'private void showNexoraModManager()' not in source:
+              source = source.replace(method_anchor, mod_manager + method_anchor, 1)
           method_anchor = '    private File getCurrentProfileDirectory() {'
           method = '''    private void showNexoraProfiles() {
                   LauncherProfiles.load();
