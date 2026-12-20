@@ -138,11 +138,24 @@ jobs:
 
           # Tell the Fabric installer to update the selected NEXORA profile.
           menu_source = menu.read_text()
-          fabric_anchor = "                Tools.swapFragment(requireActivity(),\n                        net.kdt.pojavlaunch.fragments.FabricInstallFragment.class,\n                        net.kdt.pojavlaunch.fragments.FabricInstallFragment.TAG, null);"
-          fabric_replace = "                Bundle installArgs = new Bundle();\n                installArgs.putBoolean(\"nexora_update_current_profile\", true);\n                Tools.swapFragment(requireActivity(),\n                        net.kdt.pojavlaunch.fragments.FabricInstallFragment.class,\n                        net.kdt.pojavlaunch.fragments.FabricInstallFragment.TAG, installArgs);"
-          if fabric_anchor not in menu_source:
+          marker = "mNexoraFabricButton.setOnClickListener"
+          start = menu_source.find(marker)
+          end = menu_source.find("});", start)
+          if start < 0 or end < 0:
               raise SystemExit("Could not locate NEXORA Fabric shortcut")
-          menu_source = menu_source.replace(fabric_anchor, fabric_replace, 1)
+          chunk = menu_source[start:end]
+          call = "Tools.swapFragment(requireActivity(),"
+          call_pos = chunk.find(call)
+          if call_pos < 0:
+              raise SystemExit("Could not locate Fabric fragment navigation")
+          line_start = chunk.rfind("\n", 0, call_pos) + 1
+          indent = chunk[line_start:call_pos]
+          chunk = chunk[:line_start] + indent + "Bundle installArgs = new Bundle();\n" + indent + 'installArgs.putBoolean("nexora_update_current_profile", true);\n' + chunk[line_start:]
+          if "FabricInstallFragment.TAG, null);" not in chunk:
+              raise SystemExit("Could not locate Fabric fragment arguments")
+          chunk = chunk.replace("FabricInstallFragment.TAG, null);",
+                                "FabricInstallFragment.TAG, installArgs);", 1)
+          menu_source = menu_source[:start] + chunk + menu_source[end:]
           menu.write_text(menu_source)
           PY
           # Add working NEXORA game-profile presets backed by the launcher's profile store.
