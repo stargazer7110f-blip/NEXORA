@@ -88,6 +88,28 @@ jobs:
           PY
           grep -nE 'compileSdk|applicationId |app_name|app_short_name|storageProviderAuthorities|shareProviderAuthority' app_pojavlauncher/build.gradle
           grep -n 'NEXORA home-screen identity' app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java
+          # Apply NEXORA's dark-violet launcher palette.
+          python3 - <<'PY'
+          from pathlib import Path
+          colors = Path("app_pojavlauncher/src/main/res/values/colors.xml")
+          source = colors.read_text()
+          palette = {
+              "#9649b8": "#8B5CF6",
+              "#181818": "#0F111A",
+              "#464646": "#25283A",
+              "#242424": "#151827",
+              "#232323": "#1A1E2D",
+          }
+          for old, new in palette.items():
+              if old not in source:
+                  raise SystemExit("Missing expected upstream color: " + old)
+              source = source.replace(old, new, 1)
+          colors.write_text(source)
+          menu = Path("app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java")
+          menu_source = menu.read_text().replace('mCustomControlButton.setText("Touch Controls");',
+                                                  'mCustomControlButton.setText("HUD & Touch Controls");', 1)
+          menu.write_text(menu_source)
+          PY
           # Add working NEXORA game-profile presets backed by the launcher's profile store.
           python3 - <<'PY'
           from pathlib import Path
