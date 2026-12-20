@@ -48,3 +48,6 @@ The Android engine validation workflow installs both Java 8 (for legacy subproje
 
 
 Engine build validation now uses Android API 37 to satisfy the runtime library metadata requirement.
+
+
+The CI build now targets Android API 36.1 using the minor API level setting, while installing the available Android 36 platform package. This avoids relying on an unavailable `platforms;android-37` SDK package.
