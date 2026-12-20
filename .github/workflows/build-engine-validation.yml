@@ -1,4 +1,4 @@
-name: Build Android engine validation APK
+name: Build NEXORA branded Android launcher
 
 on:
   workflow_dispatch:
@@ -43,35 +43,49 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=3 "platforms;android-36" "ndk;27.3.13750724"
 
-      - name: Configure Android API 36.1 compile SDK
+      - name: Apply NEXORA branding and package identity
         working-directory: Amethyst-Android
         run: |
           python3 - <<'PY'
           from pathlib import Path
           p = Path("app_pojavlauncher/build.gradle")
           source = p.read_text()
-          declaration = "compileSdk = 37"
-          replacement = """compileSdk {
+          source = source.replace("compileSdk = 37", """compileSdk {
                   version = release(36) {
                       minorApiLevel = 1
                   }
-              }"""
-          if declaration not in source:
-              raise SystemExit("Expected upstream compileSdk declaration was not found")
-          p.write_text(source.replace(declaration, replacement, 1))
+              }""", 1)
+          source = source.replace('applicationId "org.angelauramc.amethyst"', 'applicationId "com.nexora.client"', 1)
+          source = source.replace("applicationIdSuffix '.debug'", "applicationIdSuffix ''", 1)
+          source = source.replace('resValue "string", "app_name", "Amethyst (Debug)"', 'resValue "string", "app_name", "NEXORA"', 1)
+          source = source.replace('resValue "string", "app_short_name", "Amethyst (Debug)"', 'resValue "string", "app_short_name", "NEXORA"', 1)
+          source = source.replace("'org.angelauramc.amethyst.debug'", "'com.nexora.client'", 1)
+          source = source.replace("'org.angelauramc.amethyst.scoped.gamefolder.debug'", "'com.nexora.client.scoped.gamefolder'", 1)
+          source = source.replace("'org.angelauramc.amethyst.scoped.controlfolder.debug'", "'com.nexora.client.scoped.controlfolder'", 1)
+          required = ['applicationId "com.nexora.client"', 'app_name", "NEXORA"', 'app_short_name", "NEXORA"']
+          if not all(x in source for x in required):
+              raise SystemExit("NEXORA branding patch did not apply completely")
+          p.write_text(source)
           PY
-          grep -n -A4 'compileSdk' app_pojavlauncher/build.gradle
+          grep -nE 'compileSdk|applicationId |app_name|app_short_name|storageProviderAuthorities|shareProviderAuthority' app_pojavlauncher/build.gradle
 
-      - name: Build upstream Android runtime
+      - name: Build NEXORA Android launcher
         working-directory: Amethyst-Android
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon --console=plain --stacktrace --info :app_pojavlauncher:assembleDebug
 
-      - name: Upload engine validation APK
+      - name: Verify APK package identity
+        working-directory: Amethyst-Android
+        run: |
+          APK=$(find app_pojavlauncher/build/outputs/apk/debug -name '*.apk' -print -quit)
+          test -n "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | grep -E "package: name='com.nexora.client'|application-label:'NEXORA'"
+
+      - name: Upload NEXORA debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: amethyst-engine-validation-debug-apk
+          name: NEXORA-debug-apk
           path: Amethyst-Android/app_pojavlauncher/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 7
