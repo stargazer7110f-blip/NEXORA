@@ -109,7 +109,12 @@ jobs:
               if anchor not in xml:
                   raise SystemExit("Could not locate main menu insertion point")
               xml = xml.replace(anchor, profile_button, 1)
-              xml = xml.replace('app:layout_constraintTop_toBottomOf="@id/news_button" />', 'app:layout_constraintTop_toBottomOf="@id/nexora_profiles_button" />', 1)
+              custom_start = xml.index('android:id="@+id/custom_control_button"')
+              old_constraint = 'app:layout_constraintTop_toBottomOf="@id/news_button" />'
+              constraint_pos = xml.find(old_constraint, custom_start)
+              if constraint_pos < 0:
+                  raise SystemExit("Could not locate custom controls constraint")
+              xml = xml[:constraint_pos] + xml[constraint_pos:].replace(old_constraint, 'app:layout_constraintTop_toBottomOf="@id/nexora_profiles_button" />', 1)
           layout.write_text(xml)
 
           java = Path("app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java")
