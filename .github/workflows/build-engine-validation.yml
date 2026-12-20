@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - ".github/workflows/build-engine-validation.yml"
+      - "README.md"
 
 permissions:
   contents: read
